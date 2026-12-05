@@ -48,6 +48,9 @@ const LEAN_TICKET_FIELDS = [
   "id",
   "title",
   "title_name",
+  "summary",
+  "workspace_name",
+  "project_name",
   "status",
   "priority",
   "type",
@@ -141,7 +144,9 @@ export const readTools: ToolDef[] = [
       summary: z.boolean().optional().describe("Return a lean projection (drops description and other heavy fields). Default false."),
     },
     handler: async ({ id, summary }, client) => {
-      const r = await client.request("GET", `/api/v1/tickets/${id}`);
+      // summary=true asks the server for its lean projection (view=summary), so
+      // description never leaves goquest-service; leanTicket remains a guard.
+      const r = await client.request("GET", `/api/v1/tickets/${id}${summary ? "?view=summary" : ""}`);
       if (summary && r.ok) return fromResult({ ...r, data: leanTicket(r.data) });
       return fromResult(r);
     },
@@ -173,6 +178,9 @@ export const readTools: ToolDef[] = [
       `Defaults to a lean/summary projection per ticket (id/title/status/priority/type/... without description) and a limit of ${DEFAULT_LIST_LIMIT} when omitted, to keep results small; pass summary=false for full ticket objects.`,
     inputSchema: {
       project_id: z.string().optional().describe("Project UUID (required when filtering by tag)"),
+      workspace: z.string().optional().describe("Workspace name (with project) — alternative to project_id"),
+      project: z.string().optional().describe("Project name (with workspace or workspace_slug) — alternative to project_id"),
+      workspace_slug: z.string().optional().describe("Workspace slug (alternative to workspace)"),
       title_name: z.string().optional().describe("Exact title_name match"),
       tag: z.array(z.string()).optional().describe("Tag names (repeatable); requires project_id"),
       status: z.string().optional().describe("pending|assigned|in_progress|pending_approval|completed|failed|cancelled|on_hold"),
@@ -191,10 +199,15 @@ export const readTools: ToolDef[] = [
         "GET",
         `/api/v1/tickets${qs({
           project_id: a.project_id,
+          workspace: a.workspace,
+          workspace_slug: a.workspace_slug,
+          project: a.project,
           title_name: a.title_name,
           tag: a.tag,
           status: a.status,
           domain: a.domain,
+          // summary=true → server-side lean projection (no description leaves goquest).
+          view: summary ? "summary" : undefined,
           limit: String(limit),
           offset: a.offset !== undefined ? String(a.offset) : undefined,
         })}`,
