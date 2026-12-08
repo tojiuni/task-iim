@@ -416,6 +416,22 @@ test("update_ticket includes start_at/due_at in the PATCH body when given", asyn
   assert.equal(body.due_at, "2026-08-15T00:00:00Z");
 });
 
+test("update_ticket forwards tag_ids and tag_names in the PATCH body (goq-iim-update-tags-forwarding)", async () => {
+  let body: any;
+  const c: GoquestClient = { async request(_m, _p, b) { body = b; return { ok: true, status: 200, data: {} }; } };
+  await wByName("update_ticket").handler({ id: "t1", tag_ids: [], tag_names: ["a", "b"] }, c);
+  assert.deepEqual(body.tag_ids, []);
+  assert.deepEqual(body.tag_names, ["a", "b"]);
+});
+
+test("update_ticket omits tag fields from the PATCH body when not given", async () => {
+  let body: any;
+  const c: GoquestClient = { async request(_m, _p, b) { body = b; return { ok: true, status: 200, data: {} }; } };
+  await wByName("update_ticket").handler({ id: "t1", status: "in_progress" }, c);
+  assert.equal("tag_ids" in body, false);
+  assert.equal("tag_names" in body, false);
+});
+
 import { approvalTools } from "./tools.ts";
 function approvalTool(name: string) {
   const t = approvalTools.find((x) => x.name === name);

@@ -291,6 +291,14 @@ export const writeTools: ToolDef[] = [
         .array(z.string())
         .optional()
         .describe("Replace linked source docs with this full set, e.g. [\"geneso:whoami/spec/foo.md\"]. Each <=512 chars, no duplicates."),
+      tag_ids: z
+        .array(z.string())
+        .optional()
+        .describe("Replace the ticket's tags with this full set of tag UUIDs. Omit to keep current tags; [] clears them. Combined with tag_names and deduplicated."),
+      tag_names: z
+        .array(z.string())
+        .optional()
+        .describe("Replace the ticket's tags with these tag names (resolved in the ticket's project, missing tags auto-created). Omit to keep current tags; [] clears them. Full replacement, not a delta."),
       start_at: z.string().optional().describe("ISO8601 start date, e.g. \"2026-08-10T00:00:00Z\" — the beginning of the ticket's scheduled range (used by the roadmap viewer)."),
       due_at: z.string().optional().describe("ISO8601 due date, e.g. \"2026-08-15T00:00:00Z\"."),
     },
