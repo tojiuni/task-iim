@@ -110,6 +110,27 @@ test("list_comments calls GET /api/v1/tickets/{id}/comments", async () => {
   assert.match(r.content[0].text, /"comments": \[\]/);
 });
 
+test("list_comments without limit/offset keeps the full-list path", async () => {
+  let seen = "";
+  const c = stubClient((m, p) => { seen = `${m} ${p}`; return { ok: true, status: 200, data: { comments: [] } }; });
+  await byName("list_comments").handler({ id: "abc" }, c);
+  assert.equal(seen, "GET /api/v1/tickets/abc/comments");
+});
+
+test("list_comments forwards limit and offset as query params", async () => {
+  let seen = "";
+  const c = stubClient((m, p) => { seen = `${m} ${p}`; return { ok: true, status: 200, data: { comments: [] } }; });
+  await byName("list_comments").handler({ id: "abc", limit: 5, offset: 10 }, c);
+  assert.equal(seen, "GET /api/v1/tickets/abc/comments?limit=5&offset=10");
+});
+
+test("list_comments forwards limit alone without offset", async () => {
+  let seen = "";
+  const c = stubClient((m, p) => { seen = `${m} ${p}`; return { ok: true, status: 200, data: { comments: [] } }; });
+  await byName("list_comments").handler({ id: "abc", limit: 3 }, c);
+  assert.equal(seen, "GET /api/v1/tickets/abc/comments?limit=3");
+});
+
 test("error result marks isError and shows the hint", async () => {
   const c = stubClient(() => ({ ok: false, status: 404, error: "Not found: x." }));
   const r = await byName("get_ticket").handler({ id: "zzz" }, c);

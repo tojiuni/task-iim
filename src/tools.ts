@@ -209,8 +209,19 @@ export const readTools: ToolDef[] = [
       "List comments on a ticket, oldest first. Use this to read what another session/agent already said before acting on a ticket — e.g. verifying a completion comment's stated reasoning before trusting it. Internal-only comments (is_internal=true) are included only for staff-scoped API keys; customer-scoped keys only ever see external comments.",
     inputSchema: {
       id: z.string().describe("Ticket UUID"),
+      limit: z.number().int().optional().describe("Return only the newest N comments (still oldest first). Omit for the full list. The server caps it at 500 and rejects values below 1."),
+      offset: z.number().int().optional().describe("Skip this many of the newest comments before applying limit. Omit or 0 for none. The server rejects negative values."),
     },
-    handler: async ({ id }, client) => fromResult(await client.request("GET", `/api/v1/tickets/${id}/comments`)),
+    handler: async ({ id, limit, offset }, client) =>
+      fromResult(
+        await client.request(
+          "GET",
+          `/api/v1/tickets/${id}/comments${qs({
+            limit: limit !== undefined ? String(limit) : undefined,
+            offset: offset !== undefined ? String(offset) : undefined,
+          })}`,
+        ),
+      ),
   },
   {
     name: "list_ticket_relations",
